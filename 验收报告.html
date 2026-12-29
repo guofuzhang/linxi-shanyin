@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>林溪闪隐（LinXiShanYin）独立验收报告</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #656d76;
+    --border: #d0d7de;
+    --pass-bg: #dafbe1;
+    --pass-fg: #116329;
+    --warn-bg: #fff8c5;
+    --warn-fg: #9a6700;
+    --info-bg: #ddf4ff;
+    --info-fg: #0969da;
+    --code-bg: #f6f8fa;
+    --accent: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .container { max-width: 1020px; margin: 0 auto; }
+  header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 24px; }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .stat {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fbfcfd;
+  }
+  .stat .label { font-size: 12px; color: var(--muted); }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  .badge-pass { background: var(--pass-bg); color: var(--pass-fg); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge-info { background: var(--info-bg); color: var(--info-fg); }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 { margin: 16px 0 8px; font-size: 15px; }
+  p { margin: 8px 0; }
+  ul { margin: 8px 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th { background: #f6f8fa; font-weight: 600; color: var(--muted); }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+  }
+  code {
+    background: var(--code-bg);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid #eaeef2;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    margin: 8px 0;
+  }
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: #f0f7ff;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  .callout-warn {
+    border-left-color: #bf8700;
+    background: var(--warn-bg);
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+      <div>
+        <h1>「林溪闪隐」（LinXiShanYin）独立验收报告</h1>
+        <div class="subtitle">验收目录：<code>/Users/linxi/app/ds-product/linxitool</code> &nbsp;|&nbsp; 验收时间：2026-12-28 23:05 (CST)</div>
+      </div>
+      <span class="badge badge-warn" style="font-size:14px;padding:6px 14px;">结论：条件通过（核心与兜底全通过，解锁态交互待补验）</span>
+    </div>
+
+    <div class="callout" style="margin-top:16px;">
+      <strong>核心结论：</strong>产品核心“双屏压黑不锁屏、截图不瞎、防睡眠断言、抗外部干扰、强杀看门狗 0.34s 自动恢复、超时自动恢复及急救脚本”等已执行的 <strong>29 项</strong>验证全部通过（0 失败）。因本次验收时 Mac 处于<strong>锁屏状态</strong>（<code>CGSSessionScreenIsLocked = true</code>），解锁桌面下的物理/合成快捷键 <code>⌥⌘Q</code> 真实触发与鼠标点击穿透未能在当前会话实测，需在解锁屏幕后双击 <code>解锁后复验.command</code> 完成最后 1 步闭环补验。
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat">
+        <div class="label">静态产物核验</div>
+        <div class="value" style="color:var(--pass-fg);">全部通过</div>
+      </div>
+      <div class="stat">
+        <div class="label">通用回归测试 (TC-01~07)</div>
+        <div class="value" style="color:var(--pass-fg);">26 / 26 PASS</div>
+      </div>
+      <div class="stat">
+        <div class="label">补充边界实测 (B1~B3)</div>
+        <div class="value" style="color:var(--pass-fg);">3 / 3 PASS</div>
+      </div>
+      <div class="stat">
+        <div class="label">待解锁后补验</div>
+        <div class="value" style="color:var(--warn-fg);">1 项（锁屏受限）</div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2>一、验收环境与构建产物信息</h2>
+    <table>
+      <tbody>
+        <tr><th style="width:220px;">操作系统与芯片</th><td>macOS 14.6（Build <code>23G80</code>），<code>arm64</code></td></tr>
+        <tr><th>当前会话状态</th><td>锁屏态（<code>CGSSessionScreenIsLocked = true</code>）</td></tr>
+        <tr><th>显示器基线</th><td>双屏在线：<code>Display 1</code>（内置屏 <code>builtin=1</code>，基线亮度 <code>0.3782</code>，<code>gammaMax=(1.0, 1.0, 1.0)</code>）；<code>Display 3</code>（外接屏 <code>builtin=0</code>，仅伽马控制 <code>brightness=-1.0</code>，<code>gammaMax=(1.0, 1.0, 1.0)</code>）</td></tr>
+        <tr><th>本地与安装产物 SHA-256</th><td><code>0fc7f3db795f4096681b1560240251f4c05e7a76e1b69908fe7e2861e4c80e4d</code>（项目目录 <code>林溪闪隐.app</code> 与 <code>/Applications/林溪闪隐.app</code> 完全一致）</td></tr>
+        <tr><th>代码签名</th><td><code>codesign --verify --deep --strict</code> 两处均通过（<code>adhoc</code> 签名，<code>Mach-O thin arm64</code>）</td></tr>
+        <tr><th>Info.plist 关键属性</th><td><code>plutil -lint</code> OK；<code>CFBundleIdentifier=com.linxi.shanyin</code>、<code>CFBundleShortVersionString=1.0.0</code>、<code>CFBundleVersion=1</code>、<code>LSUIElement=true</code>、<code>NSSupportsAutomaticTermination=false</code>、<code>NSSupportsSuddenTermination=false</code></td></tr>
+        <tr><th>扩展属性与脚本权限</th><td>无 <code>com.apple.quarantine</code> 隔离属性（仅 <code>com.apple.provenance</code>）；<code>build.sh</code>、<code>恢复屏幕.command</code>、<code>解锁后复验.command</code> 均具备 <code>-rwxr-xr-x</code> 可执行权限</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>二、通用回归测试结果（<code>Tests/run_regression.sh</code>）</h2>
+    <p>共执行 7 组 26 项自动化断言，结果：<strong>PASS=26, FAIL=0</strong>，外层 60 秒安全看门狗未触发。</p>
+    <table>
+      <thead>
+        <tr><th style="width:90px;">编号</th><th style="width:230px;">测试场景</th><th>实测关键证据</th><th style="width:80px;">结果</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>TC-01</td>
+          <td>待命启动（<code>--daemon</code>）</td>
+          <td>单实例唯一（<code>pid=82826</code>）；<code>activationPolicy=1</code>（无 Dock 图标/不进 ⌘Tab）；App 窗口数 <code>0</code>；<code>RegisterEventHotKey(⌥⌘Q)=0</code> 且内部事件链路自检 <code>reached=true</code>；待命态亮度与色彩保持基线。</td>
+          <td><span class="badge badge-pass">5/5 PASS</span></td>
+        </tr>
+        <tr>
+          <td>TC-02</td>
+          <td>进入黑屏与非遮罩证明</td>
+          <td>双屏伽马均压为 <code>(0.0, 0.0, 0.0)</code> 且内置屏背光归零（<code>bright=0.0</code>）；App 窗口数仍为 <code>0</code>；<code>pmset -g assertions</code> 持有防睡眠断言；备份文件 <code>display-backup.json</code> 生成；黑屏时 <code>screencapture</code> 实测 <code>avgLum=0.4256</code>、非黑像素占比 <code>nonBlackRatio=0.9583</code>。</td>
+          <td><span class="badge badge-pass">5/5 PASS</span></td>
+        </tr>
+        <tr>
+          <td>TC-03</td>
+          <td>抗外部干扰保活</td>
+          <td>外部强行改亮内置屏至 <code>0.6</code> 并重置伽马后，0.8 秒内被 0.5s 周期保活定时器重新压回全黑与背光 <code>0.0</code>。</td>
+          <td><span class="badge badge-pass">1/1 PASS</span></td>
+        </tr>
+        <tr>
+          <td>TC-04</td>
+          <td>Toggle 恢复与资源释放</td>
+          <td>再次触发 <code>SIGUSR1</code> 后双屏恢复基线（内屏 <code>bright=0.3782</code>）；<code>pmset</code> 断言完全释放；备份文件删除；看门狗 <code>--keeper</code> 进程同步退出。</td>
+          <td><span class="badge badge-pass">4/4 PASS</span></td>
+        </tr>
+        <tr>
+          <td>TC-05</td>
+          <td>单实例保护（<code>open</code> 切换）</td>
+          <td>重复执行 <code>open /Applications/林溪闪隐.app</code> 不产生多开进程，进程数始终为 <code>1</code>，并准确在黑屏/亮屏间切换。</td>
+          <td><span class="badge badge-pass">3/3 PASS</span></td>
+        </tr>
+        <tr>
+          <td>TC-06</td>
+          <td><code>--off</code> 命令与 <code>SIGTERM</code> 退出</td>
+          <td><code>--off</code> 远程恢复亮屏；黑屏状态下收到 <code>SIGTERM</code> 后先恢复双屏再干净退出。</td>
+          <td><span class="badge badge-pass">3/3 PASS</span></td>
+        </tr>
+        <tr>
+          <td>TC-07</td>
+          <td><code>kill -9</code> 强杀自动兜底恢复</td>
+          <td>黑屏时检测到独立看门狗 <code>--keeper</code> 在线；<code>kill -9</code> 强杀主进程后，无需任何手动操作，屏幕在 <strong>0.34 秒</strong>内自动恢复双屏；备份文件清理且无残留进程。</td>
+          <td><span class="badge badge-pass">5/5 PASS</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>三、补充边界场景独立实测</h2>
+    <p>针对原回归脚本未覆盖的配置项、急救脚本与锁屏保护逻辑，补充执行了以下 3 项实测（测试后已清理临时配置）：</p>
+    <table>
+      <thead>
+        <tr><th style="width:70px;">用例</th><th style="width:230px;">验证目标</th><th>实测过程与结果</th><th style="width:80px;">结果</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>B1</td>
+          <td><code>autoRestoreMinutes</code> 超时自动恢复 + <code>strictMode</code> 无权限降级</td>
+          <td>写入临时 <code>~/.linxi-shanyin.json</code>（<code>strictMode: true</code>, <code>autoRestoreMinutes: 0.025</code> 约 1.5s）。启动待命后进入黑屏（0.6s 确认全黑），日志记录 <code>[STRICT] 未授予辅助功能权限，严格模式本次跳过（仅伽马+背光压黑）</code>（未崩溃）；等待至 3.1s 无需干预即自动复原双屏，日志记录 <code>退出黑屏，恢复正常显示，来源：达到自动恢复时长 0.025 分钟</code>。</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td>B2</td>
+          <td>急救脚本 <code>恢复屏幕.command</code></td>
+          <td>在双屏全黑状态下执行 <code>bash 恢复屏幕.command</code>，脚本自动结束进程、清理 <code>display-backup.json</code> 并将内置屏（<code>0.3782</code>）与外接屏（<code>gammaMax=1.0</code>）完整恢复，无残留进程。</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+        </tr>
+        <tr>
+          <td>B3</td>
+          <td>锁屏态运行 <code>解锁后复验.command</code> 防误判保护</td>
+          <td>在当前锁屏状态下运行脚本，程序检测到 <code>CGSSessionScreenIsLocked != 0</code> 后主动拒绝测试并返回退出码 <code>2</code>，提示先解锁再测，有效防止在锁屏下产出虚假 PASS。</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>四、受锁屏限制的未实测项与补验指引</h2>
+    <div class="callout callout-warn">
+      以下 3 项桌面交互行为因验收时系统处于锁屏界面（<code>loginwindow</code> 独占键盘与隐藏普通窗口），本次无法实测：
+      <ol style="margin:6px 0 0;padding-left:20px;">
+        <li>解锁桌面上实际按键（或合成按键）触发 <code>⌥⌘Q</code> 进入与退出黑屏的端到端切换；</li>
+        <li>黑屏状态下针对普通应用窗口的 <code>screencapture</code> 内容可见性（红窗口像素验证）；</li>
+        <li>黑屏状态下模拟鼠标坐标点击穿透命中普通应用按钮。</li>
+      </ol>
+    </div>
+    <p><strong>解锁后一键补验方法：</strong>登录解锁桌面后，直接双击本目录下的 <code>解锁后复验.command</code>（或在终端运行）：</p>
+    <pre>cd /Users/linxi/app/ds-product/linxitool &amp;&amp; ./解锁后复验.command</pre>
+    <p>脚本会自动创建中心红色测试窗口、发送 <code>⌥⌘Q</code>、截图并模拟点击按钮后恢复屏幕，输出 <code>PASS=5 FAIL=0</code> 即表示全部闭环完成。</p>
+  </section>
+
+  <section>
+    <h2>五、代码与设计审查发现（问题与改进建议）</h2>
+    <table>
+      <thead>
+        <tr><th style="width:80px;">级别</th><th style="width:220px;">位置</th><th>问题描述与建议</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-warn">P2</span></td>
+          <td><code>Sources/main.swift</code><br><code>peerPIDs()</code></td>
+          <td><strong>进程匹配方式过于宽泛：</strong>当前通过 <code>ps -axo pid=,args=</code> 配合 <code>cmd.contains("LinXiShanYin")</code> 查找同工具进程。若恰好有其他命令行（例如编辑、查看日志或带路径参数的脚本）包含 <code>LinXiShanYin</code> 字样，<code>--restore</code> 或重复双击时存在误杀/误发信号风险。建议改为匹配可执行文件基名或结合 <code>NSRunningApplication</code>（按 <code>bundleIdentifier == "com.linxi.shanyin"</code>）定位主进程。</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-info">P3</span></td>
+          <td><code>Sources/main.swift</code><br><code>applicationDidFinishLaunching</code></td>
+          <td><strong>启动日志自检字段时序误导：</strong>日志行 <code>[START] ... hotkeySelfTest=false</code> 在异步等待 0.15s 的自检回调完成前即打印，导致启动行永远显示 <code>false</code>（实际结果在下一行 <code>内部事件链路自检结果 reached=true</code>），排查问题时易造成误判。建议将 <code>[START]</code> 摘要拆出或待自检回调后再记录该状态。</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-info">P3</span></td>
+          <td><code>Tests/run_regression.sh</code></td>
+          <td><strong>回归用例覆盖盲区：</strong>当前回归脚本未覆盖 <code>~/.linxi-shanyin.json</code> 各配置项（<code>strictMode</code>、<code>quitOnRestore</code>、<code>autoRestoreMinutes</code>、<code>startHidden</code>）以及 <code>恢复屏幕.command</code>，建议后续将这些边界验证纳入自动化回归脚本。</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-info">说明</span></td>
+          <td>设计边界</td>
+          <td><strong>功能边界确认：</strong>① <code>strictMode</code> 拦截物理键鼠依赖系统「辅助功能」权限，未授权时安全降级为纯压黑；② <code>quitOnRestore=true</code> 当前仅在通过「快捷键」恢复时触发退出进程（<code>source.contains("快捷键")</code>），通过 <code>--off</code> 或信号恢复时仍保留后台待命。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>六、验收收尾现场状态</h2>
+    <ul>
+      <li>测试过程中生成的临时配置 <code>~/.linxi-shanyin.json</code> 与临时 <code>解锁复验报告.txt</code> 已全部清理。</li>
+      <li><code>~/Library/Application Support/LinXiShanYin/display-backup.json</code> 不存在，无残留 <code>LinXiShanYin</code> 电源断言。</li>
+      <li>已恢复工具至验收前的后台待命状态：<code>/Applications/林溪闪隐.app/Contents/MacOS/LinXiShanYin --daemon</code>（<code>pid=83190</code>），双屏均处于正常亮屏基线状态。</li>
+    </ul>
+  </section>
+
+  <footer>
+    林溪闪隐（com.linxi.shanyin v1.0.0）独立验收报告 &middot; 由本地实测数据与源码核验生成
+  </footer>
+</div>
+</body>
+</html>
