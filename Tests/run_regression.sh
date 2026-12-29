@@ -5,8 +5,8 @@ set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CHECK="$ROOT/build/lxcheck"
-APP_BIN="/Applications/林溪闪隐.app/Contents/MacOS/LinXiShanYin"
-APP_BUNDLE="/Applications/林溪闪隐.app"
+APP_BUNDLE="${LX_TEST_APP_DIR:-/Applications/林溪闪隐.app}"
+APP_BIN="$APP_BUNDLE/Contents/MacOS/LinXiShanYin"
 LOG="$HOME/.linxi-shanyin.log"
 BACKUP="$HOME/Library/Application Support/LinXiShanYin/display-backup.json"
 RECOVER_CMD="$ROOT/恢复屏幕.command"
@@ -84,8 +84,8 @@ POL=$("$CHECK" policy "$PID1")
 [ "$POL" = "1" ] && pass "activationPolicy=accessory（1，无 Dock 图标/不出现在 ⌘Tab）" || fail "activationPolicy 异常: $POL"
 WINS=$("$CHECK" wins "$PID1")
 [ "$WINS" = "0" ] && pass "本 App 创建的窗口数为 0（不会遮挡任何点击与截图）" || fail "窗口数异常: $WINS"
-if grep -q "RegisterEventHotKey(⌥⌘Q)=0" "$LOG" && grep -q "内部事件链路自检结果 reached=true" "$LOG"; then
-  pass "⌥⌘Q 全局热键注册成功(0)，且 Carbon 事件处理器内部自检 reached=true"
+if grep -Eq "RegisterEventHotKey\([^)]*\)=0" "$LOG" && grep -q "内部事件链路自检结果 reached=true" "$LOG"; then
+  pass "全局热键注册成功(0)，且 Carbon 事件处理器内部自检 reached=true"
 else
   fail "热键自检未通过，日志尾部：$(tail -n 6 "$LOG")"
 fi
@@ -312,6 +312,87 @@ else
 fi
 
 # 清理测试配置，交由 trap 恢复用户原配置
+rm -f "$USER_CFG"
+stop_all_app
+
+echo
+echo "== TC-10 自定义快捷键（自定义热键切换 / 别名 / 旧快捷键让位 / 非法配置安全回退） =="
+SEND_HK="$ROOT/build/send_hotkey"
+if ! swiftc -swift-version 5 -O "$ROOT/Tests/send_hotkey.swift" -o "$SEND_HK" -Xcc -ivfsoverlay -Xcc "$VFS_DIR/overlay.yaml" -framework Cocoa -framework Carbon; then
+  fail "send_hotkey 测试辅助工具编译失败"
+else
+  # 子组 1：hotkey="control+option+space" → ⌃⌥Space 生效，旧默认 ⌥⌘Q 让位不再触发
+  stop_all_app
+  printf '%s\n' '{"startHidden": false, "hotkey": "control+option+space"}' > "$USER_CFG"
+  open -a "$APP_BUNDLE" --args --daemon
+  sleep 1.4
+  PID_H1=$("$CHECK" pids | awk '{print $1}')
+  if [ -n "$PID_H1" ] && tail -n 25 "$LOG" | grep -q "RegisterEventHotKey(⌃⌥Space)=0"; then
+    pass "自定义快捷键 control+option+space 解析并注册成功（显示为 ⌃⌥Space）"
+  else
+    fail "自定义快捷键未注册成功: $(tail -n 6 "$LOG")"
+  fi
+  "$SEND_HK" 49 ctrl opt   # 49 = Space
+  sleep 0.8
+  is_black && pass "按自定义快捷键 ⌃⌥Space 成功进入黑屏" || fail "按 ⌃⌥Space 未进入黑屏: $(detail_black)"
+  "$SEND_HK" 49 ctrl opt
+  sleep 0.8
+  is_restored && pass "黑屏下再按自定义快捷键 ⌃⌥Space 成功恢复显示" || fail "按 ⌃⌥Space 未恢复: $(detail_restored)"
+  # 验证旧默认 ⌥⌘Q 不再触发（只发送 ⌥⌘Q 组合键，无文本污染）
+  "$SEND_HK" 12 cmd opt    # 12 = Q
+  sleep 0.8
+  is_restored && pass "已自定义快捷键后，旧默认 ⌥⌘Q 不再触发切换" || fail "旧默认 ⌥⌘Q 仍触发了黑屏（不应触发）"
+  "$APP_BIN" --off >/dev/null 2>&1 || true
+
+  # 子组 2：别名写法 hotkey="alt+cmd+p" → ⌥⌘P 生效
+  stop_all_app
+  printf '%s\n' '{"startHidden": false, "hotkey": "alt+cmd+p"}' > "$USER_CFG"
+  open -a "$APP_BUNDLE" --args --daemon
+  sleep 1.4
+  if tail -n 25 "$LOG" | grep -q "RegisterEventHotKey(⌥⌘P)=0"; then
+    pass "修饰键别名 alt+cmd+p 正确解析注册为 ⌥⌘P"
+  else
+    fail "别名写法解析失败: $(tail -n 6 "$LOG")"
+  fi
+  "$SEND_HK" 35 cmd opt    # 35 = P
+  sleep 0.8
+  is_black && pass "按别名对应快捷键 ⌥⌘P 成功进入黑屏" || fail "按 ⌥⌘P 未进入黑屏"
+  "$APP_BIN" --off >/dev/null 2>&1 || true
+  sleep 0.4
+
+  # 子组 3：危险配置「裸字母无修饰键」自动回退默认 ⌥⌘Q（不发送裸 q 到前台，靠热键注册日志与 ⌥⌘Q 实测双重验证）
+  stop_all_app
+  printf '%s\n' '{"startHidden": false, "hotkey": "q"}' > "$USER_CFG"
+  open -a "$APP_BUNDLE" --args --daemon
+  sleep 1.4
+  if tail -n 25 "$LOG" | grep -q "已回退默认快捷键" && tail -n 25 "$LOG" | grep -q "RegisterEventHotKey(⌥⌘Q)=0"; then
+    pass "无修饰键配置 hotkey=\"q\" 被拒绝并安全回退默认 ⌥⌘Q（防打字误触）"
+  else
+    fail "无修饰键配置未按预期回退: $(tail -n 8 "$LOG")"
+  fi
+  "$SEND_HK" 12 cmd opt
+  sleep 0.8
+  is_black && pass "回退后默认快捷键 ⌥⌘Q 仍可正常进入黑屏" || fail "回退后 ⌥⌘Q 未能黑屏"
+  "$APP_BIN" --off >/dev/null 2>&1 || true
+  sleep 0.4
+
+  # 子组 4：未知键名自动回退默认 ⌥⌘Q
+  stop_all_app
+  printf '%s\n' '{"startHidden": false, "hotkey": "cmd+notarealkey"}' > "$USER_CFG"
+  open -a "$APP_BUNDLE" --args --daemon
+  sleep 1.4
+  if tail -n 25 "$LOG" | grep -q "无法识别的按键" && tail -n 25 "$LOG" | grep -q "RegisterEventHotKey(⌥⌘Q)=0"; then
+    pass "未知键名配置 hotkey=\"cmd+notarealkey\" 被拒绝并安全回退默认 ⌥⌘Q"
+  else
+    fail "未知键名配置未回退: $(tail -n 8 "$LOG")"
+  fi
+  "$SEND_HK" 12 cmd opt
+  sleep 0.8
+  is_black && pass "未知键名回退后 ⌥⌘Q 实测可进入黑屏" || fail "未知键名回退后 ⌥⌘Q 不可黑屏"
+  "$APP_BIN" --off >/dev/null 2>&1 || true
+  sleep 0.4
+fi
+
 rm -f "$USER_CFG"
 stop_all_app
 

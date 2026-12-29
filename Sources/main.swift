@@ -83,6 +83,7 @@ private struct Config {
     var startHidden: Bool = true          // 首次启动 App 是否立即黑屏（默认开，符合“打开即黑”）
     var quitOnRestore: Bool = false       // 恢复屏幕后是否退出进程（默认否：后台待命，方便再按快捷键切换）
     var autoRestoreMinutes: Double = 0    // 黑屏最长持续分钟数，0 表示不自动恢复
+    var hotkey: String = "option+command+q" // 自定义切换快捷键（至少含一个修饰键 + 一个主键）
 
     static func load() -> Config {
         var c = Config()
@@ -94,10 +95,117 @@ private struct Config {
             if let v = obj["quitOnRestore"] as? Bool { c.quitOnRestore = v }
             if let v = obj["autoRestoreMinutes"] as? Double { c.autoRestoreMinutes = v }
             else if let v = obj["autoRestoreMinutes"] as? Int { c.autoRestoreMinutes = Double(v) }
+            if let v = obj["hotkey"] as? String, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                c.hotkey = v
+            }
         }
         return c
     }
 }
+
+// MARK: - 快捷键解析与校验（默认 ⌥⌘Q；支持别名与符号写法，非法配置自动回退默认防锁死）
+
+private struct HotkeySpec {
+    var keyCode: UInt32
+    var carbonMods: UInt32
+    var eventFlags: CGEventFlags
+    var display: String   // 标准顺序符号：⌃⌥⇧⌘ + 主键名，例如 ⌥⌘Q、⌃⌥Space
+}
+
+private func defaultHotkeySpec() -> HotkeySpec {
+    HotkeySpec(keyCode: UInt32(kVK_ANSI_Q), carbonMods: UInt32(cmdKey) | UInt32(optionKey),
+               eventFlags: [.maskCommand, .maskAlternate], display: "⌥⌘Q")
+}
+
+private func parseHotkey(_ raw: String) -> (spec: HotkeySpec, error: String?) {
+    let fallback = defaultHotkeySpec()
+    // 支持 “option+command+q” / “ctrl+opt+space” / “⌥⌘Q” / “⌃⌥ 空格” 等写法
+    var norm = raw.lowercased()
+    for (sym, word) in [("⌘", "+command+"), ("⌥", "+option+"), ("⌃", "+control+"), ("⇧", "+shift+")] {
+        norm = norm.replacingOccurrences(of: sym, with: word)
+    }
+    norm = norm.replacingOccurrences(of: " ", with: "+")
+    let tokens = norm.split(separator: "+").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+
+    var hasCmd = false, hasOpt = false, hasCtrl = false, hasShift = false
+    var foundKey: (code: UInt32, label: String)? = nil
+
+    var keyMap: [String: (UInt32, String)] = [:]
+    let ansiLetters: [(String, Int)] = [
+        ("a", kVK_ANSI_A), ("b", kVK_ANSI_B), ("c", kVK_ANSI_C), ("d", kVK_ANSI_D), ("e", kVK_ANSI_E),
+        ("f", kVK_ANSI_F), ("g", kVK_ANSI_G), ("h", kVK_ANSI_H), ("i", kVK_ANSI_I), ("j", kVK_ANSI_J),
+        ("k", kVK_ANSI_K), ("l", kVK_ANSI_L), ("m", kVK_ANSI_M), ("n", kVK_ANSI_N), ("o", kVK_ANSI_O),
+        ("p", kVK_ANSI_P), ("q", kVK_ANSI_Q), ("r", kVK_ANSI_R), ("s", kVK_ANSI_S), ("t", kVK_ANSI_T),
+        ("u", kVK_ANSI_U), ("v", kVK_ANSI_V), ("w", kVK_ANSI_W), ("x", kVK_ANSI_X), ("y", kVK_ANSI_Y), ("z", kVK_ANSI_Z)
+    ]
+    for (name, code) in ansiLetters { keyMap[name] = (UInt32(code), name.uppercased()) }
+    let ansiDigits: [(String, Int)] = [
+        ("0", kVK_ANSI_0), ("1", kVK_ANSI_1), ("2", kVK_ANSI_2), ("3", kVK_ANSI_3), ("4", kVK_ANSI_4),
+        ("5", kVK_ANSI_5), ("6", kVK_ANSI_6), ("7", kVK_ANSI_7), ("8", kVK_ANSI_8), ("9", kVK_ANSI_9)
+    ]
+    for (name, code) in ansiDigits { keyMap[name] = (UInt32(code), name) }
+
+    keyMap["space"] = (UInt32(kVK_Space), "Space"); keyMap["spacebar"] = (UInt32(kVK_Space), "Space"); keyMap["空格"] = (UInt32(kVK_Space), "Space")
+    keyMap["return"] = (UInt32(kVK_Return), "Return"); keyMap["enter"] = (UInt32(kVK_Return), "Return"); keyMap["回车"] = (UInt32(kVK_Return), "Return")
+    keyMap["tab"] = (UInt32(kVK_Tab), "Tab")
+    keyMap["escape"] = (UInt32(kVK_Escape), "Esc"); keyMap["esc"] = (UInt32(kVK_Escape), "Esc")
+    keyMap["delete"] = (UInt32(kVK_Delete), "Delete"); keyMap["backspace"] = (UInt32(kVK_Delete), "Delete"); keyMap["退格"] = (UInt32(kVK_Delete), "Delete")
+    keyMap["forwarddelete"] = (UInt32(kVK_ForwardDelete), "FwdDel")
+    keyMap["-"] = (UInt32(kVK_ANSI_Minus), "-"); keyMap["minus"] = (UInt32(kVK_ANSI_Minus), "-")
+    keyMap["="] = (UInt32(kVK_ANSI_Equal), "="); keyMap["equal"] = (UInt32(kVK_ANSI_Equal), "=")
+    keyMap["["] = (UInt32(kVK_ANSI_LeftBracket), "["); keyMap["]"] = (UInt32(kVK_ANSI_RightBracket), "]")
+    keyMap["\\"] = (UInt32(kVK_ANSI_Backslash), "\\"); keyMap["backslash"] = (UInt32(kVK_ANSI_Backslash), "\\")
+    keyMap[";"] = (UInt32(kVK_ANSI_Semicolon), ";"); keyMap["semicolon"] = (UInt32(kVK_ANSI_Semicolon), ";")
+    keyMap["'"] = (UInt32(kVK_ANSI_Quote), "'"); keyMap["quote"] = (UInt32(kVK_ANSI_Quote), "'")
+    keyMap[","] = (UInt32(kVK_ANSI_Comma), ","); keyMap["comma"] = (UInt32(kVK_ANSI_Comma), ",")
+    keyMap["."] = (UInt32(kVK_ANSI_Period), "."); keyMap["period"] = (UInt32(kVK_ANSI_Period), ".")
+    keyMap["/"] = (UInt32(kVK_ANSI_Slash), "/"); keyMap["slash"] = (UInt32(kVK_ANSI_Slash), "/")
+    keyMap["`"] = (UInt32(kVK_ANSI_Grave), "`"); keyMap["backtick"] = (UInt32(kVK_ANSI_Grave), "`")
+    keyMap["up"] = (UInt32(kVK_UpArrow), "Up"); keyMap["down"] = (UInt32(kVK_DownArrow), "Down")
+    keyMap["left"] = (UInt32(kVK_LeftArrow), "Left"); keyMap["right"] = (UInt32(kVK_RightArrow), "Right")
+    let fKeys: [(String, Int)] = [
+        ("f1", kVK_F1), ("f2", kVK_F2), ("f3", kVK_F3), ("f4", kVK_F4), ("f5", kVK_F5), ("f6", kVK_F6),
+        ("f7", kVK_F7), ("f8", kVK_F8), ("f9", kVK_F9), ("f10", kVK_F10), ("f11", kVK_F11), ("f12", kVK_F12),
+        ("f13", kVK_F13), ("f14", kVK_F14), ("f15", kVK_F15)
+    ]
+    for (name, code) in fKeys { keyMap[name] = (UInt32(code), name.uppercased()) }
+
+    for t in tokens {
+        switch t {
+        case "command", "cmd", "commandkey": hasCmd = true
+        case "option", "opt", "alt": hasOpt = true
+        case "control", "ctrl": hasCtrl = true
+        case "shift": hasShift = true
+        default:
+            if let k = keyMap[t] {
+                if foundKey != nil { return (fallback, "只能指定一个主键（多余的主键：\(t)）") }
+                foundKey = k
+            } else {
+                return (fallback, "无法识别的按键或修饰键“\(t)”")
+            }
+        }
+    }
+
+    guard let key = foundKey else { return (fallback, "缺少主键（例如 q、space、p 等）") }
+    let modCount = (hasCmd ? 1 : 0) + (hasOpt ? 1 : 0) + (hasCtrl ? 1 : 0) + (hasShift ? 1 : 0)
+    guard modCount >= 1 else {
+        return (fallback, "未包含任何修饰键（必须至少包含 command/option/control/shift 之一，防止正常打字误触）")
+    }
+
+    var carbon: UInt32 = 0
+    var evFlags: CGEventFlags = []
+    var disp = ""
+    // 显示与 macOS 习惯一致：⌃ ⌥ ⇧ ⌘ + 主键
+    if hasCtrl { carbon |= UInt32(controlKey); evFlags.insert(.maskControl); disp += "⌃" }
+    if hasOpt { carbon |= UInt32(optionKey); evFlags.insert(.maskAlternate); disp += "⌥" }
+    if hasShift { carbon |= UInt32(shiftKey); evFlags.insert(.maskShift); disp += "⇧" }
+    if hasCmd { carbon |= UInt32(cmdKey); evFlags.insert(.maskCommand); disp += "⌘" }
+    disp += key.label
+
+    return (HotkeySpec(keyCode: key.code, carbonMods: carbon, eventFlags: evFlags, display: disp), nil)
+}
+
+private var activeHotkey: HotkeySpec = defaultHotkeySpec()
 
 // MARK: - 日志
 
@@ -173,7 +281,7 @@ private func forceRestoreDisplaySystemWide(reason: String) {
 }
 
 
-// MARK: - 严格模式事件拦截（默认关闭；只拦物理硬件输入，放行合成事件与 ⌥⌘Q）
+// MARK: - 严格模式事件拦截（默认关闭；只拦物理硬件输入，放行合成事件与当前生效快捷键）
 
 private let tapCallback: CGEventTapCallBack = { _, type, event, _ -> Unmanaged<CGEvent>? in
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
@@ -182,11 +290,11 @@ private let tapCallback: CGEventTapCallBack = { _, type, event, _ -> Unmanaged<C
         }
         return Unmanaged.passUnretained(event)
     }
-    // 永远放行 ⌥⌘Q，确保任何情况下都能恢复屏幕
+    // 永远放行当前生效快捷键（默认 ⌥⌘Q，支持配置自定义），确保任何情况下都能恢复屏幕
     if type == .keyDown || type == .keyUp {
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let flags = event.flags
-        if keyCode == Int64(kVK_ANSI_Q) && flags.contains(.maskCommand) && flags.contains(.maskAlternate) {
+        if keyCode == Int64(activeHotkey.keyCode) && flags.contains(activeHotkey.eventFlags) {
             return Unmanaged.passUnretained(event)
         }
     }
@@ -236,6 +344,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             savedBrightness.removeAll()
         }
 
+        let parsed = parseHotkey(config.hotkey)
+        activeHotkey = parsed.spec
+        if let err = parsed.error {
+            logLine("[HOTKEY] 配置 hotkey=\"\(config.hotkey)\" 无效：\(err)；已回退默认快捷键 ⌥⌘Q")
+        }
+
         setupHotkey()
         setupSignalHandlers()
         setupWorkspaceObservers()
@@ -270,10 +384,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    // MARK: 热键 ⌥⌘Q
+    // MARK: 全局热键（默认 ⌥⌘Q，可通过配置文件 hotkey 字段自定义）
 
     private func setupHotkey() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let hkDisplay = activeHotkey.display
         let handler: EventHandlerUPP = { _, _, _ -> OSStatus in
             DispatchQueue.main.async {
                 guard let app = AppDelegate.shared else { return }
@@ -281,16 +396,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     app.selfTestHandlerReached = true
                     return
                 }
-                app.toggle(source: "快捷键 ⌥⌘Q")
+                app.toggle(source: "快捷键 \(activeHotkey.display)")
             }
             return noErr
         }
         let err1 = InstallEventHandler(GetApplicationEventTarget(), handler, 1, &spec, nil, &hotkeyHandlerRef)
         let hotID = EventHotKeyID(signature: OSType(0x4C585359), id: 1)
-        let err2 = RegisterEventHotKey(UInt32(kVK_ANSI_Q), UInt32(cmdKey) | UInt32(optionKey), hotID, GetApplicationEventTarget(), 0, &hotkeyRef)
-        logLine("[HOTKEY] InstallEventHandler=\(err1), RegisterEventHotKey(⌥⌘Q)=\(err2)")
+        let err2 = RegisterEventHotKey(activeHotkey.keyCode, activeHotkey.carbonMods, hotID, GetApplicationEventTarget(), 0, &hotkeyRef)
+        logLine("[HOTKEY] InstallEventHandler=\(err1), RegisterEventHotKey(\(hkDisplay))=\(err2), keyCode=\(activeHotkey.keyCode), carbonMods=\(activeHotkey.carbonMods), 配置值=\(config.hotkey)")
         if err2 != noErr {
-            logLine("[HOTKEY] 警告：⌥⌘Q 可能被其他应用占用（错误码 \(err2)）")
+            logLine("[HOTKEY] 警告：\(hkDisplay) 注册失败（错误码 \(err2)），可能被系统或其他应用占用，请修改 hotkey 配置，或使用 --off / --restore 远程恢复")
         }
     }
 
@@ -540,7 +655,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             tapSource = src
             CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
             CGEvent.tapEnable(tap: tap, enable: true)
-            logLine("[STRICT] 严格模式事件拦截已开启（只拦物理键鼠，放行 ⌥⌘Q 和合成操作）")
+            logLine("[STRICT] 严格模式事件拦截已开启（只拦物理键鼠，放行 \(activeHotkey.display) 和合成操作）")
         } else {
             logLine("[STRICT] 创建 event tap 失败，降级为纯压黑模式")
         }

@@ -14,7 +14,8 @@ if [ -n "$PIDS" ]; then
 fi
 
 BIN1="/Applications/林溪闪隐.app/Contents/MacOS/LinXiShanYin"
-BIN2="/Users/linxi/app/ds-product/linxitool/林溪闪隐.app/Contents/MacOS/LinXiShanYin"
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+BIN2="$ROOT_DIR/林溪闪隐.app/Contents/MacOS/LinXiShanYin"
 
 if [ -x "$BIN1" ]; then
   "$BIN1" --restore

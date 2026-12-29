@@ -3,8 +3,8 @@
 **Mac 黑屏隐身工具：让屏幕物理全黑不发光、不锁屏，还能拦截别人乱敲键盘鼠标——而豆包工作、Codex 等 AI Agent 照常操作浏览器和应用。**
 
 - 专属快捷键：**`Option + Command + Q`（`⌥⌘Q`）**，按一次黑屏，再按一次恢复亮屏。
-- 下载安装包：[GitHub Releases 最新版](https://github.com/guofuzhang/linxi-shanyin/releases/latest)（也可直接下载仓库根目录的 `LinXiShanYin-1.0.0.dmg`）。
-- 适用平台：**Apple 芯片（M 系列，`arm64`）+ macOS 13.0 及以上**（Intel Mac 可自行源码编译，见[开发者指南](#11-开发者指南)）。
+- 下载安装包：[GitHub Releases 最新版](https://github.com/guofuzhang/linxi-shanyin/releases/latest)（也可直接下载仓库根目录的 `LinXiShanYin-1.1.0.dmg`）。
+- 适用平台：**Apple 芯片（M 系列 `arm64`）与 Intel 芯片（`x86_64`）双原生支持 + macOS 13.0 及以上**（自 v1.1.0 起安装包为 Universal 2 通用版本，内置两种芯片的原生代码，Mac 自动选用对应架构运行，下载后无需区分芯片型号）。
 
 ---
 
@@ -58,14 +58,15 @@
 
 ### 第 1 步：下载安装包
 
-打开 [Releases 最新发布页](https://github.com/guofuzhang/linxi-shanyin/releases/latest)，在 Assets（附件）中下载 **`LinXiShanYin-1.0.0.dmg`**（如需核对文件完整性，可同时下载 `SHA256SUMS.txt`）。
+打开 [Releases 最新发布页](https://github.com/guofuzhang/linxi-shanyin/releases/latest)，在 Assets（附件）中下载 **`LinXiShanYin-1.1.0.dmg`**（如需核对文件完整性，可同时下载 `SHA256SUMS.txt`）。
 
-> 也可以在仓库文件列表里直接下载根目录的 `LinXiShanYin-1.0.0.dmg`，两者完全相同。
+> 也可以在仓库文件列表里直接下载根目录的 `LinXiShanYin-1.1.0.dmg`，两者完全相同。
 > 小说明：安装包文件名使用英文是为了避免部分浏览器或下载工具对中文文件名转码出错（GitHub 附件上传也会过滤中文文件名），DMG 镜像内的软件名称和图标名称依然是中文「**林溪闪隐**」。
+> 芯片说明：`LinXiShanYin-1.1.0.dmg` 是 **Universal 2 通用安装包**（同时包含 `arm64` 和 `x86_64`），Intel 和 M 系列 Mac 都用这一个包。（历史 v1.0.0 Release 中的旧包 `LinXiShanYin-1.0.0.dmg` 仅含 `arm64`，Intel 用户请勿下载。）
 
 ### 第 2 步：拖入应用程序
 
-1. 双击打开下载好的 `LinXiShanYin-1.0.0.dmg`；
+1. 双击打开下载好的 `LinXiShanYin-1.1.0.dmg`；
 2. 在弹出的窗口里，把 **「林溪闪隐」** 拖到右侧的 **「Applications（应用程序）」** 文件夹；
 3. 镜像里还附带了一份 `安装与使用说明.txt`，可双击查看。
 
@@ -96,7 +97,41 @@
 - **恢复后程序去哪了？**
   默认恢复屏幕后，**程序不会退出，而是继续在后台无感待命**（无图标、无窗口、不占前台）。这样你下次想黑屏时，**直接再按一次 `⌥⌘Q` 就行**，不用去启动台找图标。如果希望恢复屏幕时连进程一起退出，把配置项 `quitOnRestore` 改为 `true` 即可。
 
-> **Mac 必须处于「已解锁」状态，千万不要锁屏**：离开电脑前请用 `⌥⌘Q` 黑屏代替锁屏。关于为什么不能锁屏以及哪些操作会导致意外锁屏，请务必看一眼第 9 节「安全边界与注意事项」。
+> **Mac 必须处于「已解锁」状态，千万不要锁屏**：离开电脑前请用快捷键黑屏代替锁屏。关于为什么不能锁屏以及哪些操作会导致意外锁屏，请务必看一眼第 9 节「安全边界与注意事项」。
+
+### 4.1 自定义快捷键（自 v1.1.0 起支持）
+
+默认快捷键是 **`⌥⌘Q`**（Option + Command + Q）。如果它跟你的其他软件冲突，或者你想换一组更顺手的组合，修改配置文件 `~/.linxi-shanyin.json` 里的 `"hotkey"` 字段即可。
+
+**1. 写法示例（任选一种你喜欢的格式都行）**
+
+| 你想要的快捷键 | 配置文件里可以写成 | 也兼容这种写法 |
+|---|---|---|
+| `⌥⌘Q`（默认） | `"option+command+q"` | `"alt+cmd+q"` 或 `"⌥⌘Q"` |
+| `⌃⌥Space`（Control+Option+空格） | `"control+option+space"` | `"ctrl+opt+space"` |
+| `⌥⌘P` | `"option+command+p"` | `"opt+cmd+p"` |
+| `⌘⇧H`（Command+Shift+H） | `"command+shift+h"` | `"cmd shift h"` |
+| `⌃⇧Space` | `"ctrl+shift+space"` | `"control+shift+空格"` |
+
+**2. 支持的按键范围与规则**
+
+- **修饰键**（不区分大小写）：`command`/`cmd`（`⌘`）、`option`/`opt`/`alt`（`⌥`）、`control`/`ctrl`（`⌃`）、`shift`（`⇧`）。
+- **主键**：26 个字母 `a`~`z`、数字 `0`~`9`、`space`（空格）、`return`/`enter`（回车）、`tab`、`escape`/`esc`、`delete`、`f1`~`f15`、方向键 `up`/`down`/`left`/`right` 以及常见标点（`-` `=` `[` `]` `\` `;` `'` `,` `.` `/` `` ` ``）。
+- **安全防锁死设计（很重要）**：
+  - 自定义快捷键**必须至少包含 1 个修饰键 + 1 个主键**！如果你只写 `"hotkey": "q"`（没带修饰键），正常打字按 `q` 就会黑屏，因此程序会**拒绝并自动回退默认快捷键 `⌥⌘Q`**，同时在日志里写明原因。
+  - 如果键名拼错（如 `"cmd+abc"`）或写了多个主键，也会自动回退默认 `⌥⌘Q`，绝不会因为配置写错把你锁在黑屏里出不来。
+- **严格模式联动**：开启严格模式时，程序自动放行的也是你当前设置的快捷键（比如改成 `⌃⌥Space` 后，严格模式下按 `⌃⌥Space` 就能穿透键盘拦截恢复屏幕），无需额外设置。
+
+**3. 修改后如何生效？**
+
+配置文件只在程序启动时读取一次。改完 `~/.linxi-shanyin.json` 后，在终端执行下面两行命令重启即可：
+
+```bash
+"/Applications/林溪闪隐.app/Contents/MacOS/LinXiShanYin" --restore
+open -a /Applications/林溪闪隐.app --args --daemon
+```
+
+> 重启后可以用 `grep HOTKEY ~/.linxi-shanyin.log | tail -n 3` 确认新快捷键是否注册成功（显示 `=0` 即成功）。万一自定义的快捷键和系统快捷键冲突导致按了没反应（或忘记设成了什么），请用手机远程执行 `--off` 或 `--restore` 恢复屏幕，再把 `hotkey` 改回来或删掉 `hotkey` 字段（恢复默认）。
 
 ---
 
@@ -106,7 +141,7 @@
 
 - **默认模式（`strictMode: false`）—— 零权限要求**：只把屏幕压黑，**不拦截键盘鼠标**。别人看不见屏幕，但如果乱敲键盘、按快捷键，还是可能把按键打进你正在运行的软件里（比如你刚黑屏时前台是文档，乱敲就会打进文档）。
 - **严格模式（`strictMode: true`）—— 拦截物理键鼠**：进入黑屏后，**物理键盘按键、鼠标点击、移动、滚轮滚动全部被拦截吞掉**，别人怎么敲都没反应。只有两类事件能正常生效：
-  1. **`⌥⌘Q` 恢复快捷键**（保证你本人随时能恢复屏幕）；
+  1. **当前生效的恢复快捷键**（默认是 `⌥⌘Q`，自定义后就是你设置的快捷键，保证你本人随时能恢复屏幕）；
   2. **软件注入的模拟操作**（豆包工作、Codex、脚本等 AI Agent 发出的点击和输入，完全不受影响）。
 
 开启严格模式需要两个条件：**① 配置文件里打开 `strictMode`；② 在系统设置里给林溪闪隐授予「辅助功能」权限**。缺一不可。
@@ -127,6 +162,8 @@ cat > ~/.linxi-shanyin.json << 'CONF_EOF'
 }
 CONF_EOF
 ```
+
+> 如果还想自定义快捷键，可在上面 JSON 中再加一行 `"hotkey": "control+option+space"`（注意上一行末尾补逗号），详细规则见 [4.1 自定义快捷键](#41-自定义快捷键自-v110-起支持)。
 
 #### 第 2 步：授予「辅助功能」权限（最容易找错的一步）
 
@@ -214,6 +251,7 @@ tail -n 10 ~/.linxi-shanyin.log
 | `startHidden` | 布尔 `true/false` | `true` | 双击 App 启动时是否立即进入黑屏；`false` 则启动后先亮屏待命。注：带 `--daemon` 参数启动会强制先亮屏待命 |
 | `quitOnRestore` | 布尔 `true/false` | `false` | 恢复屏幕时是否一并退出 App 进程（`false` 为后台待命方便下次快捷键切换） |
 | `autoRestoreMinutes` | 数字 | `0` | 黑屏最长持续多少分钟后自动恢复屏幕（防止离开太久忘记关），`0` 表示不自动恢复 |
+| `hotkey` | 字符串 | `"option+command+q"` | 自定义黑屏/恢复快捷键（如 `"ctrl+opt+space"`、`"⌥⌘P"`）；须至少含 1 个修饰键，非法值自动回退默认 `⌥⌘Q`（见 [4.1](#41-自定义快捷键自-v110-起支持)） |
 
 ### 7.2 开机自启（可选，默认不开启）
 
@@ -245,7 +283,7 @@ tail -n 10 ~/.linxi-shanyin.log
    黑屏期间持有 `PreventUserIdleDisplaySleep` 与 `PreventUserIdleSystemSleep` 断言。系统日志证实，只要该断言存在，`loginwindow` 的自动锁屏计时器就不会因空闲超时触发。**恢复屏幕或退出 App 后断言立即释放**，不改变你原本的系统电源与屏保设置。
 6. **严格模式的事件拦截原理（Event Tap）**：
    使用 `CGEvent.tapCreate` 在会话事件流的最前端（`.headInsertEventTap`）挂载主动过滤器，监听键盘按下/抬起、鼠标各键点击/拖动、鼠标移动、滚轮事件：
-   - 永远放行 `⌥⌘Q`，确保随时能恢复；
+   - 永远放行当前生效快捷键（默认 `⌥⌘Q`，配置 `hotkey` 后为你自定义的组合），确保随时能恢复；
    - 通过事件的 `eventSourceStateID == 1` 识别**物理硬件键盘鼠标**产生的事件并丢弃（返回 `nil`），其他来源（软件模拟合成事件）一律放行；
    - 主动排除 `flagsChanged`（修饰键状态变化）以降低“卡住修饰键”的风险；若 Event Tap 被系统因超时而临时禁用，会自动重新启用。
 
@@ -262,8 +300,8 @@ tail -n 10 ~/.linxi-shanyin.log
    本工具不修改 macOS 的「合盖睡眠」电源策略。MacBook 未接外接显示器/电源时合盖可能会进入睡眠导致任务中断。长时间远程挂机请**保持 MacBook 开盖**（屏幕已被工具压黑，开盖也不会亮）。
 3. **机身物理电源键 / Touch ID 不在拦截范围**：
    严格模式拦截的是常规键盘按键、鼠标移动/点击/滚轮事件；机身上的物理电源键、Touch ID 指纹键由系统底层硬件直接处理，不在应用层拦截范围内。
-4. **默认快捷键固定为 `⌥⌘Q`**：
-   这是恢复屏幕的物理键盘快捷键，请记牢组合（Option + Command + Q）。想改其他组合键需要在源码中修改后自行重新编译（参考 5.3 节，重编译后需重加辅助功能权限）。
+4. **请记牢当前设置的恢复快捷键（默认 `⌥⌘Q`）**：
+   自 v1.1.0 起支持直接在配置文件里修改 `hotkey` 自定义快捷键（无需重编译，方法见 [4.1 节](#41-自定义快捷键自-v110-起支持)）。修改后所有提示均以你设置的快捷键为准；万一自定义快捷键与其他软件冲突按不出来，可用第 6 节的 `--off` / `--restore` 远程恢复。
 5. **隐私提醒**：
    物理屏幕虽然黑了，但所有应用程序窗口和进程都在正常运行。如果家里有其他人懂电脑，知道在「终端」里敲命令仍然能读到文件内容——本工具的定位是「**防旁观窥屏 + 防普通误碰**」，不是操作系统级账户隔离。
 
@@ -272,13 +310,13 @@ tail -n 10 ~/.linxi-shanyin.log
 ## 10. 常见问题 FAQ
 
 **Q1：Intel 芯片的 Mac 能用吗？**
-A：本仓库发布的预编译安装包 `LinXiShanYin-1.0.0.dmg` 是 `arm64` 版本，只支持 M 系列芯片 Mac。Intel Mac 可以克隆源码，在装有 Xcode Command Line Tools 的 Mac 上运行 `./build.sh` 自动编译出 Intel 原生版本（见[开发者指南](#11-开发者指南)）。
+A：能直接用！自 v1.1.0 起官方安装包 `LinXiShanYin-1.1.0.dmg` 采用 **Universal 2 通用二进制**，内部同时打包了 Apple 芯片（`arm64`）和 Intel 芯片（`x86_64`）两套原生代码，macOS 会根据你的 CPU 自动选择运行，Intel Mac 和 M 系列 Mac 下载同一个安装包即可。（注意：v1.0.0 首发旧包只含 `arm64`，Intel 用户请下载 v1.1.0 及以上版本。）
 
 **Q2：接了外接显示器（或者只用外接显示器）有效吗？**
 A：有效。工具会压黑**所有当前在线的显示器**（内置屏伽马+背光双压，外接屏伽马压 0），使用中热插拔接入新显示器也会自动压黑。
 
 **Q3：黑屏之后我自己敲键盘没反应，是键盘坏了吗？**
-A：如果你开启了 `strictMode: true`（严格模式），这是正常现象——别人敲不动，你自己普通敲键盘同样会被拦。只有按 **`⌥⌘Q`** 恢复亮屏（或手机远程执行 `--off`）后，键盘鼠标才会恢复正常。如果你没开严格模式，键盘鼠标可以正常使用。
+A：如果你开启了 `strictMode: true`（严格模式），这是正常现象——别人敲不动，你自己普通敲键盘同样会被拦。只有按**恢复快捷键（默认 `⌥⌘Q`，或你在 `hotkey` 里自定义的组合键）**恢复亮屏（或手机远程执行 `--off`）后，键盘鼠标才会恢复正常。如果你没开严格模式，键盘鼠标可以正常使用。
 
 **Q4：万一按 `⌥⌘Q` 没反应，怎么退出黑屏？**
 A：有四重兜底，放心用：
@@ -297,6 +335,12 @@ A：
 3. 删除残留配置与日志（终端执行 `rm -f ~/.linxi-shanyin.json ~/.linxi-shanyin.log && rm -rf ~/Library/Application\ Support/LinXiShanYin`）；
 4. 如果加过开机自启，到「系统设置 → 通用 → 登录项」移除；如果开过严格模式，到「系统设置 → 隐私与安全性 → 辅助功能」选中林溪闪隐点 `−` 移除即可。不修改系统文件，卸载干净。
 
+**Q7：自定义快捷键之后按了没反应，或者忘记设成什么了怎么办？**
+A：先检查两件事：① 改完 `~/.linxi-shanyin.json` 后有没有重启 App（配置只在启动时读取一次）；② 新快捷键是不是跟系统快捷键（例如锁屏 `⌃⌘Q`）或其他常驻软件的全局快捷键冲突了。用 `grep HOTKEY ~/.linxi-shanyin.log | tail -n 5` 可以查看实际生效的快捷键和注册状态码（`=0` 表示注册成功；非 0 表示被占用，换个组合即可）。如果屏幕正处于黑屏中，用手机远程执行 `"/Applications/林溪闪隐.app/Contents/MacOS/LinXiShanYin" --off` 立刻恢复亮屏，然后把 `hotkey` 改回 `"option+command+q"` 或删掉该行重启即可。
+
+**Q8：升级到新版（如从 v1.0.0 覆盖升级到 v1.1.0）后，严格模式突然提示未授权？**
+A：这是 macOS 的正常机制——新版 App 重新编译后签名哈希（cdhash）改变，需要到「系统设置 → 隐私与安全性 → 辅助功能」中把旧的「林溪闪隐」选中点 `−` 移除，再点 `+` 重新添加一次并重启 App，具体步骤见 5.3 节。
+
 ---
 
 ## 11. 开发者指南
@@ -311,45 +355,67 @@ A：
 ```bash
 git clone https://github.com/guofuzhang/linxi-shanyin.git
 cd linxi-shanyin
+
+# 方式一：编译本机架构并安装到 /Applications（默认行为）
 ./build.sh
+
+# 方式二：只编译本机架构到当前目录的 林溪闪隐.app，不覆盖 /Applications（调测推荐）
+./build.sh --no-install
+
+# 方式三：编译 Universal 2 通用版（arm64 + x86_64 双架构合并），不覆盖 /Applications
+./build.sh --universal --no-install
+
+# 也可单独编译指定芯片的原生版本：
+./build.sh --arch arm64     # 仅 Apple 芯片
+./build.sh --arch x86_64    # 仅 Intel 芯片（支持在 Apple Silicon Mac 上交叉编译！）
+./build.sh --arch x86_64 --install-dir /tmp/linxitool-test.app  # 指定安装路径
 ```
 
 `build.sh` 会自动完成：
-- **VFS 兼容层**：部分机器上 Command Line Tools 的 `module.modulemap` 与 `bridging.modulemap` 会报 `redefinition of module 'SwiftBridging'` 编译冲突，脚本通过生成临时 `vfs/overlay.yaml` 映射绕过（无需 sudo、不改动系统文件）；
-- 以 `swiftc -swift-version 5 -O` 按本机原生架构编译 `Sources/main.swift`；
-- 生成标准 `林溪闪隐.app` Bundle 与 `Info.plist`（`LSMinimumSystemVersion=13.0`、`LSUIElement=true`）；
+- **跨架构编译与 `SwiftBridging` 冲突自动处理**：部分 Command Line Tools 的 `usr/include/swift` 目录同时包含 `module.modulemap` 和 `bridging.modulemap`，两者定义了同名模块 `SwiftBridging`。在交叉编译 `x86_64` 时系统会隐式解析 `.swiftinterface` 从而触发重复定义报错，且 VFS overlay 对隐式子模块不生效。`build.sh` 检测到这两个文件并存时，会自动用软链接在 `build/toolchain-shadow` 组装一份干净的影子 `resource-dir`（只保留一份 modulemap），**无需 sudo、不修改任何系统文件**，让 `arm64` 与 `x86_64` 都能顺利编译。
+- **统一的最低系统版本**：编译时显式指定 `-target "<arch>-apple-macosx13.0"`，确保产出的二进制最低运行版本真正为 macOS 13.0；双架构编译时使用 `lipo -create` 合并成 Universal 二进制并打印 `lipo -info` 验证。
+- 生成标准 `林溪闪隐.app` Bundle 与 `Info.plist`（版本 `1.1.0`、`LSMinimumSystemVersion=13.0`、`LSUIElement=true`）；
 - 执行 `codesign --force --deep --sign -` ad-hoc 签名并 `codesign --verify --deep --strict` 校验；
-- 安全检查目标 `/Applications/林溪闪隐.app` 的 Bundle ID 确为 `com.linxi.shanyin` 后覆盖安装，并清除隔离属性，赋予两个 `.command` 脚本可执行权限。
+- 若执行安装，安全检查目标目录的 Bundle ID 确为 `com.linxi.shanyin` 后才覆盖，并清除隔离属性、赋予 `.command` 脚本可执行权限。
+
+> 提醒：如果重跑 `./build.sh` 覆盖了 `/Applications/林溪闪隐.app`，签名哈希会变化，已开启的严格模式辅助功能权限需按 5.3 节移除重加一次。
 
 ### 11.3 回归测试
 
 ```bash
-# 通用回归测试（38 项断言，覆盖压黑/恢复/多显示器/抗干扰/零窗口/单实例与防误杀/
-# --toggle与--off/看门狗强杀恢复/急救脚本/配置项与备份恢复 trap），实测 PASS=38 FAIL=0
+# 通用回归测试（48 项断言：原 38 项压黑/恢复/多显示器/抗干扰/零窗口/单实例防误杀/
+# --toggle与--off/看门狗强杀恢复/急救脚本/配置项，外加 TC-10 的 10 项自定义快捷键断言：
+# 自定义热键黑屏与恢复、旧默认快捷键让位、别名解析、无修饰键与未知键名安全回退），实测 PASS=48 FAIL=0
 ./Tests/run_regression.sh
+
+# 如果想测试刚编译出来但未安装到 /Applications 的 App，可用环境变量指定路径：
+LX_TEST_APP_DIR="$PWD/林溪闪隐.app" ./Tests/run_regression.sh
 
 # 解锁桌面下的真实点击穿透 + ⌥⌘Q 热键闭环验证（8 项断言，预期 PASS=8 FAIL=0）
 ./解锁后复验.command
 ```
 
-> `解锁后复验.command` 前置要求桌面**未锁屏**（锁屏下会拒绝执行并返回退出码 2，防止假通过）。运行中会短暂黑屏约 5~8 秒，结束后会自动恢复为后台待命状态，可直接按 `⌥⌘Q` 使用。
+> - `run_regression.sh` 会自动备份并在退出时（trap）恢复 `~/.linxi-shanyin.json` 原配置，测试期间屏幕会短暂压黑多次并自动恢复。
+> - `解锁后复验.command` 前置要求桌面**未锁屏**且快捷键为默认 `⌥⌘Q`（锁屏下会拒绝执行并返回退出码 2）。运行中会短暂黑屏约 5~8 秒，结束后自动恢复为后台待命状态。
 
 ### 11.4 目录结构
 
 ```text
 linxi-shanyin/（仓库根目录）
 ├── Sources/
-│   └── main.swift              # App 主源码（Swift，含压黑/背光/快捷键/严格模式拦截/看门狗/CLI）
+│   └── main.swift              # App 主源码（Swift，含压黑/背光/自定义热键解析/严格模式拦截/看门狗/CLI）
 ├── Tests/
 │   ├── lxcheck.swift           # 独立第三方显示器状态测量工具源码（伽马/背光/锁屏状态）
 │   ├── assert_state.py         # 状态断言脚本
-│   ├── run_regression.sh       # 38 项通用回归主控脚本
+│   ├── send_hotkey.swift       # 测试辅助：发送合成快捷键以验证全局热键配置
+│   ├── run_regression.sh       # 48 项回归主控脚本（支持 LX_TEST_APP_DIR 指定被测 App）
 │   └── verify_unlocked.swift   # 解锁态点击穿透与热键闭环验证源码
-├── build.sh                    # 一键构建、签名并安装到 /Applications
+├── build.sh                    # 构建脚本（支持 --arch/--universal/--no-install/--install-dir）
+├── package_dmg.sh              # 一键构建 Universal 2 通用版并打包 DMG、更新 SHA256SUMS.txt
 ├── 恢复屏幕.command             # 双击紧急恢复屏幕脚本
 ├── 解锁后复验.command           # 双击运行解锁态一键复验脚本
-├── LinXiShanYin-1.0.0.dmg           # 预编译 macOS 安装镜像（Apple Silicon arm64）
-├── SHA256SUMS.txt              # DMG 安装包 SHA-256 校验值
+├── LinXiShanYin-1.1.0.dmg      # 预编译 macOS 安装镜像（Universal 2：arm64 + x86_64 双原生支持）
+├── SHA256SUMS.txt              # 最新 DMG 安装包的 SHA-256 校验值
 ├── 验收报告.html                # 外部独立验收报告存档（针对早期构建版本的历史报告，最新功能以当前代码与回归脚本为准）
 ├── README.md                   # 本文档
 └── LICENSE                     # MIT 开源许可证
@@ -357,19 +423,15 @@ linxi-shanyin/（仓库根目录）
 
 > 编译过程中生成的 `build/` 中间目录与本地编译出的 `.app` 已在 `.gitignore` 中排除，不会污染 git 源码历史。
 
-### 11.5 自行重新打包 DMG
+### 11.5 重新打包 Universal 通用安装包 DMG
 
-运行 `./build.sh` 生成最新版本后，可用以下命令重新制作标准拖拽式安装镜像（打包前请注意：重编译会改变 ad-hoc cdhash，严格模式权限需按 5.3 节重新添加）：
+直接运行项目自带的打包脚本即可一键生成通用安装包并自动完成 `hdiutil verify` 与 `SHA256SUMS.txt` 更新（默认只打包到仓库根目录，不覆盖你本机 `/Applications` 中已安装的版本）：
 
 ```bash
-STAGE=$(mktemp -d)
-ditto "/Applications/林溪闪隐.app" "$STAGE/林溪闪隐.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "林溪闪隐" -srcfolder "$STAGE" -ov -format UDZO -fs HFS+ "LinXiShanYin-1.0.0.dmg"
-rm -rf "$STAGE"
-hdiutil verify "LinXiShanYin-1.0.0.dmg"
-shasum -a 256 "LinXiShanYin-1.0.0.dmg" > SHA256SUMS.txt
+./package_dmg.sh
 ```
+
+如需同时安装到本机 `/Applications`，执行 `./package_dmg.sh --install`。打包前若想改版本号或 DMG 文件名，可编辑 `package_dmg.sh` 顶部的 `VERSION` 变量。
 
 ---
 
